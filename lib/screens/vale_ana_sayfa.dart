@@ -182,7 +182,7 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: accentColor.withOpacity(0.1),
+                    color: accentColor.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -360,7 +360,7 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
       shadowColor: Colors.black26,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: badgeColor.withOpacity(0.5), width: 1.5),
+        side: BorderSide(color: badgeColor.withValues(alpha: 0.5), width: 1.5),
       ),
       color: Colors.white,
       child: Padding(
@@ -389,7 +389,7 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: badgeColor.withOpacity(0.12),
+                    color: badgeColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(

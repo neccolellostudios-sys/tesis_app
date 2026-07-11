@@ -135,7 +135,7 @@ class _ModuleCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: foreground.withOpacity(0.1),
+                      color: foreground.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(module.icon, size: 32, color: foreground),
@@ -159,7 +159,7 @@ class _ModuleCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withOpacity(0.15),
+                    color: Colors.grey.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
