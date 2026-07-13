@@ -163,4 +163,72 @@ void main() {
       );
     });
   });
+
+  group('Misafir daveti ekran yardımcıları', () {
+    MisafirDaveti davet({String? notlar}) => MisafirDaveti(
+          id: 'DAVET-42',
+          misafirAd: 'IŞIL',
+          misafirSoyad: 'İnce',
+          plaka: '34 IST 34',
+          ziyaretTarihi: '2026-07-15',
+          durum: 'bekliyor',
+          notlar: notlar,
+        );
+
+    test('Türkçe I/İ/ı/i dönüşümleriyle tüm alanlarda arar', () {
+      final kayit = davet(notlar: 'İç avlu girişinde karşılayın');
+      expect(MisafirDavetiHelpers.turkceKucult('Iİıi'), 'ıiıi');
+      expect(MisafirDavetiHelpers.aramaylaEslesir(kayit, 'ışıl'), isTrue);
+      expect(MisafirDavetiHelpers.aramaylaEslesir(kayit, 'İNCE'), isTrue);
+      expect(MisafirDavetiHelpers.aramaylaEslesir(kayit, 'ıst'), isTrue);
+      expect(MisafirDavetiHelpers.aramaylaEslesir(kayit, 'iç avlu'), isTrue);
+      expect(MisafirDavetiHelpers.aramaylaEslesir(kayit, 'yok'), isFalse);
+    });
+
+    test('yapılandırılmış çok satırlı notu regex ile ayrıştırır', () {
+      final sonuc = MisafirDavetiHelpers.notuAyristir(
+        '[Saat: 09:05 - 18:30] İlk satır\nİkinci satır',
+      );
+      expect(sonuc.giris, '09:05');
+      expect(sonuc.cikis, '18:30');
+      expect(sonuc.kullaniciNotu, 'İlk satır\nİkinci satır');
+      expect(sonuc.saatAraligi, '09:05 - 18:30');
+    });
+
+    test('eski notu korur ve paylaşımda Tüm gün kullanır', () {
+      final kayit = davet(notlar: 'Eski format\nçok satırlı not');
+      final sonuc = MisafirDavetiHelpers.notuAyristir(kayit.notlar);
+      final metin = MisafirDavetiHelpers.paylasimMetni(kayit, '15.07.2026');
+      expect(sonuc.kullaniciNotu, 'Eski format\nçok satırlı not');
+      expect(sonuc.saatli, isFalse);
+      expect(metin, contains('Tarih: 15.07.2026 Tüm gün'));
+      expect(metin, contains('Davetiye Kodu: DAVET-42'));
+    });
+
+    test('saatli paylaşım metni zorunlu formatı kullanır', () {
+      final kayit = MisafirDaveti(
+        id: 'DAVET-42',
+        misafirAd: 'Ayşe',
+        misafirSoyad: 'Yılmaz',
+        plaka: '34ABC123',
+        ziyaretTarihi: '2026-07-15',
+        durum: 'bekliyor',
+        notlar: '[Saat: 10:00 - 12:00] Karşılanacak',
+      );
+      expect(MisafirDavetiHelpers.paylasimMetni(kayit, '15.07.2026'),
+          'Tesis Giriş Davetiyeniz\nMisafir: Ayşe Yılmaz\nPlaka: 34ABC123\nTarih: 15.07.2026 10:00 - 12:00\nDavetiye Kodu: DAVET-42');
+    });
+
+    test('eşit ve gecelik saat aralıklarını reddeder', () {
+      const dokuz = TimeOfDay(hour: 9, minute: 0);
+      const onSekiz = TimeOfDay(hour: 18, minute: 0);
+      expect(MisafirDavetiHelpers.saatAraligiGecerli(dokuz, onSekiz), isTrue);
+      expect(MisafirDavetiHelpers.saatAraligiGecerli(dokuz, dokuz), isFalse);
+      expect(MisafirDavetiHelpers.saatAraligiGecerli(onSekiz, dokuz), isFalse);
+      expect(
+          MisafirDavetiHelpers.notuYapilandir(
+              dokuz, onSekiz, '  Kullanıcı notu  '),
+          '[Saat: 09:00 - 18:00] Kullanıcı notu');
+    });
+  });
 }

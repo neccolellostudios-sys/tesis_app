@@ -1,9 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 import '../models/misafir_daveti.dart';
 import '../services/supabase_service.dart';
 import '../services/role_guard.dart';
 import '../services/user_session.dart';
+
+class DavetNotu {
+  final String? giris;
+  final String? cikis;
+  final String kullaniciNotu;
+
+  const DavetNotu({this.giris, this.cikis, required this.kullaniciNotu});
+
+  bool get saatli => giris != null && cikis != null;
+  String get saatAraligi => saatli ? '$giris - $cikis' : 'Tüm gün';
+}
+
+class MisafirDavetiHelpers {
+  MisafirDavetiHelpers._();
+
+  static final RegExp _notDeseni = RegExp(
+    r'^\[Saat:\s*(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})\]\s*([\s\S]*)$',
+  );
+
+  static String turkceKucult(String value) =>
+      value.replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase();
+
+  static DavetNotu notuAyristir(String? notlar) {
+    final ham = notlar ?? '';
+    final eslesme = _notDeseni.firstMatch(ham);
+    if (eslesme == null) return DavetNotu(kullaniciNotu: ham);
+    return DavetNotu(
+      giris: eslesme.group(1),
+      cikis: eslesme.group(2),
+      kullaniciNotu: eslesme.group(3) ?? '',
+    );
+  }
+
+  static String notuYapilandir(TimeOfDay giris, TimeOfDay cikis, String not) =>
+      '[Saat: ${saatiYaz(giris)} - ${saatiYaz(cikis)}] ${not.trim()}';
+
+  static bool saatAraligiGecerli(TimeOfDay giris, TimeOfDay cikis) =>
+      giris.hour * 60 + giris.minute < cikis.hour * 60 + cikis.minute;
+
+  static String saatiYaz(TimeOfDay saat) =>
+      '${saat.hour.toString().padLeft(2, '0')}:${saat.minute.toString().padLeft(2, '0')}';
+
+  static bool aramaylaEslesir(MisafirDaveti davet, String sorgu) {
+    final aranan = turkceKucult(sorgu.trim());
+    if (aranan.isEmpty) return true;
+    final not = notuAyristir(davet.notlar).kullaniciNotu;
+    return [davet.misafirAd, davet.misafirSoyad, davet.plaka, not]
+        .any((alan) => turkceKucult(alan).contains(aranan));
+  }
+
+  static String paylasimMetni(MisafirDaveti davet, String tarih) {
+    final saat = notuAyristir(davet.notlar).saatAraligi;
+    return 'Tesis Giriş Davetiyeniz\n'
+        'Misafir: ${davet.misafirAdSoyad}\n'
+        'Plaka: ${davet.plaka}\n'
+        'Tarih: $tarih $saat\n'
+        'Davetiye Kodu: ${davet.id}';
+  }
+}
 
 class MisafirDavetiScreen extends StatefulWidget {
   const MisafirDavetiScreen({super.key});
@@ -23,8 +83,12 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
   final _soyadController = TextEditingController();
   final _plakaController = TextEditingController();
   final _notController = TextEditingController();
+  final _aramaController = TextEditingController();
 
   DateTime? _ziyaretTarihi;
+  TimeOfDay? _girisSaati;
+  TimeOfDay? _cikisSaati;
+  String _filtre = 'hepsi';
   bool _kaydediliyor = false;
 
   List<MisafirDaveti> _davetler = [];
@@ -48,6 +112,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
     _soyadController.dispose();
     _plakaController.dispose();
     _notController.dispose();
+    _aramaController.dispose();
     super.dispose();
   }
 
@@ -81,6 +146,18 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
     }
   }
 
+  Future<void> _saatSec({required bool giris}) async {
+    final secilen = await showTimePicker(
+      context: context,
+      initialTime: giris
+          ? (_girisSaati ?? const TimeOfDay(hour: 9, minute: 0))
+          : (_cikisSaati ?? const TimeOfDay(hour: 18, minute: 0)),
+    );
+    if (secilen != null) {
+      setState(() => giris ? _girisSaati = secilen : _cikisSaati = secilen);
+    }
+  }
+
   Future<void> _davetOlustur() async {
     if (!_formKey.currentState!.validate()) return;
     if (_ziyaretTarihi == null) {
@@ -89,6 +166,20 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
             content: Text('Lütfen ziyaret tarihi seçin.'),
             backgroundColor: Colors.redAccent),
       );
+      return;
+    }
+    if (_girisSaati == null || _cikisSaati == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Lütfen giriş ve çıkış saatlerini seçin.'),
+        backgroundColor: Colors.redAccent,
+      ));
+      return;
+    }
+    if (!MisafirDavetiHelpers.saatAraligiGecerli(_girisSaati!, _cikisSaati!)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Giriş saati çıkış saatinden önce olmalıdır.'),
+        backgroundColor: Colors.redAccent,
+      ));
       return;
     }
 
@@ -100,9 +191,11 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
         misafirSoyad: _soyadController.text.trim(),
         plaka: _plakaController.text.trim(),
         ziyaretTarihi: _ziyaretTarihi!,
-        notlar: _notController.text.trim().isEmpty
-            ? null
-            : _notController.text.trim(),
+        notlar: MisafirDavetiHelpers.notuYapilandir(
+          _girisSaati!,
+          _cikisSaati!,
+          _notController.text,
+        ),
       );
 
       if (!mounted) return;
@@ -111,7 +204,11 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
       _soyadController.clear();
       _plakaController.clear();
       _notController.clear();
-      setState(() => _ziyaretTarihi = null);
+      setState(() {
+        _ziyaretTarihi = null;
+        _girisSaati = null;
+        _cikisSaati = null;
+      });
 
       await _davetleriYukle();
       if (!mounted) return;
@@ -179,6 +276,16 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
           ],
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () => SharePlus.instance.share(ShareParams(
+              text: MisafirDavetiHelpers.paylasimMetni(
+                davet,
+                _formatTarih(davet.ziyaretTarihi),
+              ),
+            )),
+            icon: const Icon(Icons.share),
+            label: const Text('Paylaş'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Kapat'),
@@ -211,6 +318,12 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
     }
   }
 
+  List<MisafirDaveti> get _gorunenDavetler => _davetler.where((davet) {
+        final durum = davet.durum ?? 'bekliyor';
+        return (_filtre == 'hepsi' || durum == _filtre) &&
+            MisafirDavetiHelpers.aramaylaEslesir(davet, _aramaController.text);
+      }).toList();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -235,15 +348,44 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
                     fontWeight: FontWeight.bold,
                     color: primaryColor)),
             const SizedBox(height: 12),
+            TextField(
+              key: const Key('invitation-search'),
+              controller: _aramaController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Ad, soyad, plaka veya not ara',
+                prefixIcon: const Icon(Icons.search),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: const {
+                'hepsi': 'Hepsi',
+                'bekliyor': 'Bekliyor',
+                'geldi': 'Geldi',
+                'iptal': 'İptal',
+              }
+                  .entries
+                  .map((entry) => ChoiceChip(
+                        label: Text(entry.value),
+                        selected: _filtre == entry.key,
+                        onSelected: (_) => setState(() => _filtre = entry.key),
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 12),
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (_davetler.isEmpty)
+            else if (_gorunenDavetler.isEmpty)
               _buildBosListe()
             else
-              ..._davetler.map(_buildDavetKarti),
+              ..._gorunenDavetler.map(_buildDavetKarti),
           ],
         ),
       ),
@@ -303,6 +445,14 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
                               : null,
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: _buildSaatAlani(true)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _buildSaatAlani(false)),
                 ],
               ),
               const SizedBox(height: 16),
@@ -375,6 +525,23 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
     );
   }
 
+  Widget _buildSaatAlani(bool giris) {
+    final saat = giris ? _girisSaati : _cikisSaati;
+    return InkWell(
+      key: Key(giris ? 'start-time' : 'end-time'),
+      onTap: () => _saatSec(giris: giris),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: giris ? 'Giriş Saati' : 'Çıkış Saati',
+          prefixIcon: const Icon(Icons.access_time),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(
+            saat == null ? 'Saat seçin' : MisafirDavetiHelpers.saatiYaz(saat)),
+      ),
+    );
+  }
+
   Widget _buildBosListe() {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 40),
@@ -388,6 +555,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
   Widget _buildDavetKarti(MisafirDaveti davet) {
     final durumBilgisi = _durumBilgisi(davet.durum);
     final bekliyor = davet.durum == null || davet.durum == 'bekliyor';
+    final davetNotu = MisafirDavetiHelpers.notuAyristir(davet.notlar);
 
     return Card(
       elevation: 2,
@@ -446,6 +614,15 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
                         fontSize: 13, color: Color(0xFF475569))),
               ],
             ),
+            const SizedBox(height: 8),
+            Text(davetNotu.saatAraligi,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+            if (davetNotu.kullaniciNotu.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(davetNotu.kullaniciNotu,
+                  style:
+                      const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+            ],
             if (bekliyor) ...[
               const SizedBox(height: 12),
               Row(
