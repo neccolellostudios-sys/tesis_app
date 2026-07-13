@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tesis_app/main.dart';
 import 'package:tesis_app/models/misafir_daveti.dart';
 import 'package:tesis_app/screens/dashboard_screen.dart';
 import 'package:tesis_app/screens/giris_ekrani.dart';
@@ -16,6 +17,65 @@ void main() {
 
   setUp(UserSession.clear);
   tearDown(UserSession.clear);
+
+  group('Premium geliş bildirimi', () {
+    testWidgets('ekranın üstünden kayarak gelir ve kapatılabilir',
+        (tester) async {
+      var kapatildi = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                ArrivalOverlayBanner(
+                  guestName: 'Ayşe Yılmaz',
+                  onDismiss: () => kapatildi = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final slide = tester.widget<SlideTransition>(
+        find.byKey(const Key('arrival-overlay-slide')),
+      );
+      expect(slide.position.value.dy, lessThan(0));
+      await tester.pumpAndSettle();
+      expect(slide.position.value, Offset.zero);
+      expect(find.text('Ayşe Yılmaz tesise giriş yaptı.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('arrival-overlay-close')));
+      expect(kapatildi, isTrue);
+    });
+
+    testWidgets('yukarı kaydırılarak kapatılabilir', (tester) async {
+      var kapatildi = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                ArrivalOverlayBanner(
+                  guestName: 'Misafiriniz',
+                  onDismiss: () => kapatildi = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(
+        find.byKey(const Key('arrival-overlay-dismissible')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      expect(kapatildi, isTrue);
+    });
+  });
 
   group('Reaktif rota korumaları', () {
     final protectedScreens = <String, Widget>{
