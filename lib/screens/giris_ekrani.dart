@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/supabase_service.dart';
+import '../services/user_session.dart';
+import 'guest_invitation_dialog.dart';
+import 'misafir_giris_ekrani.dart';
+import 'dashboard_screen.dart';
+import 'vale_ana_sayfa.dart';
 
 class GirisEkrani extends StatefulWidget {
-  const GirisEkrani({super.key});
+  final UserRole? role;
+
+  const GirisEkrani({super.key, this.role});
 
   @override
   State<GirisEkrani> createState() => _GirisEkraniState();
 }
 
-class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStateMixin {
+class _GirisEkraniState extends State<GirisEkrani>
+    with SingleTickerProviderStateMixin {
   final SupabaseService _supabaseService = SupabaseService();
   late TabController _tabController;
 
@@ -63,6 +71,10 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
         sifre: _girisSifreController.text.trim(),
       );
 
+      UserSession.startAuthenticatedSession(
+        widget.role ?? UserSession.role ?? UserRole.uye,
+      );
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -71,7 +83,7 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
           backgroundColor: Colors.green,
         ),
       );
-      // Yönlendirme main.dart'taki auth-state dinleyicisi tarafından otomatik yapılır.
+      _kimlikDogrulanmisEkranaGit();
     } on AuthException catch (e) {
       String mesaj = 'Giriş yapılamadı: ';
       if (e.message.contains('Invalid login credentials')) {
@@ -111,6 +123,12 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
         telefon: _kayitTelefonController.text.trim(),
       );
 
+      if (_supabaseService.isLoggedIn) {
+        UserSession.startAuthenticatedSession(UserRole.uye);
+      } else {
+        UserSession.selectRole(UserRole.uye);
+      }
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -119,7 +137,7 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
           backgroundColor: Colors.green,
         ),
       );
-      // Yönlendirme main.dart'taki auth-state dinleyicisi tarafından otomatik yapılır.
+      if (_supabaseService.isLoggedIn) _kimlikDogrulanmisEkranaGit();
     } on AuthException catch (e) {
       String mesaj = 'Kayıt oluşturulamadı: ';
       if (e.message.contains('User already registered')) {
@@ -148,6 +166,29 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
         content: Text(mesaj),
         backgroundColor: Colors.redAccent,
       ),
+    );
+  }
+
+  Future<void> _misafirGirisi() async {
+    final davet = await showGuestInvitationDialog(context);
+    if (davet == null || !mounted) return;
+    UserSession.selectRole(UserRole.misafir);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => MisafirGirisEkrani(davet: davet),
+      ),
+      (_) => false,
+    );
+  }
+
+  void _kimlikDogrulanmisEkranaGit() {
+    final role = UserSession.role ?? UserRole.uye;
+    final screen = role == UserRole.personel
+        ? const ValeAnaSayfa()
+        : const DashboardScreen();
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => screen),
+      (_) => false,
     );
   }
 
@@ -223,14 +264,17 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                       indicatorColor: accentColor,
                       indicatorSize: TabBarIndicatorSize.tab,
                       dividerColor: Colors.transparent,
-                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      labelStyle: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16),
                       tabs: const [
                         Tab(text: 'Giriş Yap', icon: Icon(Icons.login_rounded)),
-                        Tab(text: 'Kayıt Ol', icon: Icon(Icons.person_add_rounded)),
+                        Tab(
+                            text: 'Kayıt Ol',
+                            icon: Icon(Icons.person_add_rounded)),
                       ],
                     ),
                     const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                    
+
                     // Tab İçerikleri
                     AnimatedSize(
                       duration: const Duration(milliseconds: 300),
@@ -288,7 +332,8 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                 if (value == null || value.trim().isEmpty) {
                   return 'Lütfen e-posta adresinizi girin.';
                 }
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                    .hasMatch(value.trim())) {
                   return 'Lütfen geçerli bir e-posta adresi girin.';
                 }
                 return null;
@@ -306,7 +351,9 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _girisSifreGizli ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _girisSifreGizli
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                   ),
                   onPressed: () {
                     setState(() {
@@ -361,10 +408,36 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                         SizedBox(width: 8),
                         Text(
                           'Giriş Yap',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('veya',
+                      style: TextStyle(color: Colors.grey.shade600)),
+                ),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('guest-login-button'),
+              onPressed: _misafirGirisi,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.confirmation_number_outlined),
+              label: const Text('Misafir Girişi'),
             ),
           ],
         ),
@@ -479,7 +552,8 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                 if (value == null || value.trim().isEmpty) {
                   return 'Lütfen e-posta adresinizi girin.';
                 }
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                    .hasMatch(value.trim())) {
                   return 'Lütfen geçerli bir e-posta adresi girin.';
                 }
                 return null;
@@ -497,7 +571,9 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _kayitSifreGizli ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _kayitSifreGizli
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                   ),
                   onPressed: () {
                     setState(() {
@@ -552,7 +628,8 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
                         SizedBox(width: 8),
                         Text(
                           'Kayıt Ol',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),

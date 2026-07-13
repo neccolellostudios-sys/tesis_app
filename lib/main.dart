@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_config.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/giris_ekrani.dart';
+import 'screens/misafir_giris_ekrani.dart';
+import 'screens/rol_secim_ekrani.dart';
+import 'screens/vale_ana_sayfa.dart';
+import 'services/user_session.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +27,8 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  final GlobalKey<ScaffoldMessengerState> _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
   late final StreamSubscription<AuthState> _authSubscription;
   RealtimeChannel? _davetKanali;
   Session? _session;
@@ -33,16 +37,20 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _session = Supabase.instance.client.auth.currentSession;
+    UserSession.setAuthenticated(_session != null);
     if (_session != null) {
       _davetBildirimleriniDinle(_session!.user.id);
     }
 
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+    _authSubscription =
+        Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       setState(() => _session = data.session);
 
       if (data.event == AuthChangeEvent.signedIn && data.session != null) {
+        UserSession.setAuthenticated(true);
         _davetBildirimleriniDinle(data.session!.user.id);
       } else if (data.event == AuthChangeEvent.signedOut) {
+        UserSession.clear();
         _davetDinlemeyiDurdur();
       }
     });
@@ -109,7 +117,24 @@ class _MyAppState extends State<MyApp> {
         ),
         useMaterial3: true,
       ),
-      home: _session != null ? const DashboardScreen() : const GirisEkrani(),
+      home: _homeForCurrentSession(),
     );
+  }
+
+  Widget _homeForCurrentSession() {
+    if (UserSession.role == UserRole.misafir) {
+      return const MisafirGirisEkrani();
+    }
+    if (_session == null || UserSession.role == null) {
+      return const RolSecimEkrani();
+    }
+    switch (UserSession.role!) {
+      case UserRole.uye:
+        return const DashboardScreen();
+      case UserRole.personel:
+        return const ValeAnaSayfa();
+      case UserRole.misafir:
+        return const MisafirGirisEkrani();
+    }
   }
 }

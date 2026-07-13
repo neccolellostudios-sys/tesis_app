@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../models/misafir_daveti.dart';
 import '../services/supabase_service.dart';
+import '../services/role_guard.dart';
+import '../services/user_session.dart';
 
 class MisafirDavetiScreen extends StatefulWidget {
   const MisafirDavetiScreen({super.key});
@@ -10,7 +12,11 @@ class MisafirDavetiScreen extends StatefulWidget {
   State<MisafirDavetiScreen> createState() => _MisafirDavetiScreenState();
 }
 
-class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
+class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
+    with RoleGuardMixin<MisafirDavetiScreen> {
+  @override
+  Set<UserRole> get allowedRoles => const {UserRole.uye};
+
   final SupabaseService _supabaseService = SupabaseService();
   final _formKey = GlobalKey<FormState>();
   final _adController = TextEditingController();
@@ -30,7 +36,10 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
   @override
   void initState() {
     super.initState();
-    _davetleriYukle();
+    if (allowedRoles.contains(UserSession.role) &&
+        UserSession.isAuthenticated) {
+      _davetleriYukle();
+    }
   }
 
   @override
@@ -51,7 +60,9 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Davetler yüklenirken hata oluştu: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(
+            content: Text('Davetler yüklenirken hata oluştu: $e'),
+            backgroundColor: Colors.redAccent),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -74,7 +85,9 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_ziyaretTarihi == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen ziyaret tarihi seçin.'), backgroundColor: Colors.redAccent),
+        const SnackBar(
+            content: Text('Lütfen ziyaret tarihi seçin.'),
+            backgroundColor: Colors.redAccent),
       );
       return;
     }
@@ -87,7 +100,9 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
         misafirSoyad: _soyadController.text.trim(),
         plaka: _plakaController.text.trim(),
         ziyaretTarihi: _ziyaretTarihi!,
-        notlar: _notController.text.trim().isEmpty ? null : _notController.text.trim(),
+        notlar: _notController.text.trim().isEmpty
+            ? null
+            : _notController.text.trim(),
       );
 
       if (!mounted) return;
@@ -105,7 +120,9 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Davet oluşturulurken hata oluştu: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(
+            content: Text('Davet oluşturulurken hata oluştu: $e'),
+            backgroundColor: Colors.redAccent),
       );
     } finally {
       if (mounted) setState(() => _kaydediliyor = false);
@@ -117,13 +134,17 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
       await _supabaseService.davetIptalEt(davet.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${davet.misafirAdSoyad} daveti iptal edildi.'), backgroundColor: Colors.blueGrey),
+        SnackBar(
+            content: Text('${davet.misafirAdSoyad} daveti iptal edildi.'),
+            backgroundColor: Colors.blueGrey),
       );
       _davetleriYukle();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('İptal edilirken hata oluştu: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(
+            content: Text('İptal edilirken hata oluştu: $e'),
+            backgroundColor: Colors.redAccent),
       );
     }
   }
@@ -195,7 +216,8 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Misafir Daveti', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: const Text('Misafir Daveti',
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         backgroundColor: primaryColor,
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
@@ -207,7 +229,11 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
           children: [
             _buildDavetFormu(),
             const SizedBox(height: 24),
-            const Text('Davetlerim', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryColor)),
+            const Text('Davetlerim',
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: primaryColor)),
             const SizedBox(height: 12),
             if (_isLoading)
               const Padding(
@@ -237,7 +263,11 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Yeni Davet Oluştur', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryColor)),
+              const Text('Yeni Davet Oluştur',
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: primaryColor)),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -248,9 +278,13 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                       decoration: InputDecoration(
                         labelText: 'Misafir Adı',
                         prefixIcon: const Icon(Icons.person_outline),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
-                      validator: (value) => (value == null || value.trim().isEmpty) ? 'Zorunlu' : null,
+                      validator: (value) =>
+                          (value == null || value.trim().isEmpty)
+                              ? 'Zorunlu'
+                              : null,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -260,9 +294,13 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                       textCapitalization: TextCapitalization.words,
                       decoration: InputDecoration(
                         labelText: 'Misafir Soyadı',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
-                      validator: (value) => (value == null || value.trim().isEmpty) ? 'Zorunlu' : null,
+                      validator: (value) =>
+                          (value == null || value.trim().isEmpty)
+                              ? 'Zorunlu'
+                              : null,
                     ),
                   ),
                 ],
@@ -275,9 +313,11 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                   labelText: 'Plaka',
                   hintText: 'Örn: 34-ABC-123',
                   prefixIcon: const Icon(Icons.credit_card_outlined),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
-                validator: (value) => (value == null || value.trim().isEmpty) ? 'Zorunlu' : null,
+                validator: (value) =>
+                    (value == null || value.trim().isEmpty) ? 'Zorunlu' : null,
               ),
               const SizedBox(height: 16),
               InkWell(
@@ -286,9 +326,12 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                   decoration: InputDecoration(
                     labelText: 'Ziyaret Tarihi',
                     prefixIcon: const Icon(Icons.calendar_today_outlined),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text(_ziyaretTarihi == null ? 'Tarih seçin' : _formatTarih(_ziyaretTarihi!.toIso8601String())),
+                  child: Text(_ziyaretTarihi == null
+                      ? 'Tarih seçin'
+                      : _formatTarih(_ziyaretTarihi!.toIso8601String())),
                 ),
               ),
               const SizedBox(height: 16),
@@ -298,7 +341,8 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                 decoration: InputDecoration(
                   labelText: 'Not (Opsiyonel)',
                   prefixIcon: const Icon(Icons.notes),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(height: 20),
@@ -308,15 +352,21 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                   backgroundColor: accentColor,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 child: _kaydediliyor
                     ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white)),
                       )
-                    : const Text('Davet Oluştur', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : const Text('Davet Oluştur',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -329,7 +379,8 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 40),
       child: Center(
-        child: Text('Henüz bir davetiniz yok.', style: TextStyle(color: Colors.grey)),
+        child: Text('Henüz bir davetiniz yok.',
+            style: TextStyle(color: Colors.grey)),
       ),
     );
   }
@@ -354,18 +405,25 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                 Expanded(
                   child: Text(
                     davet.misafirAdSoyad,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor),
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: durumBilgisi.renk.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     durumBilgisi.metin,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: durumBilgisi.renk),
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: durumBilgisi.renk),
                   ),
                 ),
               ],
@@ -373,13 +431,19 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.credit_card_outlined, size: 14, color: Colors.blueGrey),
+                const Icon(Icons.credit_card_outlined,
+                    size: 14, color: Colors.blueGrey),
                 const SizedBox(width: 6),
-                Text(davet.plaka, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                Text(davet.plaka,
+                    style: const TextStyle(
+                        fontSize: 13, color: Color(0xFF475569))),
                 const SizedBox(width: 16),
-                const Icon(Icons.calendar_today_outlined, size: 14, color: Colors.blueGrey),
+                const Icon(Icons.calendar_today_outlined,
+                    size: 14, color: Colors.blueGrey),
                 const SizedBox(width: 6),
-                Text(_formatTarih(davet.ziyaretTarihi), style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                Text(_formatTarih(davet.ziyaretTarihi),
+                    style: const TextStyle(
+                        fontSize: 13, color: Color(0xFF475569))),
               ],
             ),
             if (bekliyor) ...[
@@ -394,7 +458,8 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: accentColor,
                         side: const BorderSide(color: accentColor),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                   ),
@@ -407,7 +472,8 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.redAccent,
                         side: const BorderSide(color: Colors.redAccent),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                   ),

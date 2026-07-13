@@ -4,6 +4,7 @@ import '../models/uye.dart';
 import '../models/misafir.dart';
 import '../models/misafir_daveti.dart';
 import '../models/vale_kayit.dart';
+import 'guest_invitation_validator.dart';
 
 class PlakaSorguSonucu {
   final Uye? uye;
@@ -36,14 +37,11 @@ class PlakaSorguSonucu {
 }
 
 class SupabaseService {
-  final SupabaseClient _client = Supabase.instance.client;
+  SupabaseClient get _client => Supabase.instance.client;
 
   // Plaka Normalizasyonu: büyük harfe çevir, boşlukları ve tireleri temizle
   String normalizePlaka(String plaka) {
-    return plaka
-        .toUpperCase()
-        .replaceAll(RegExp(r'[\s\-]'), '')
-        .trim();
+    return plaka.toUpperCase().replaceAll(RegExp(r'[\s\-]'), '').trim();
   }
 
   // Uyeler, Misafirler ve Misafir Davetleri tablolarında eş zamanlı sorgu yapar
@@ -57,15 +55,30 @@ class SupabaseService {
     // Her sorguyu kendi içinde hata yakalayacak şekilde çalıştırıyoruz.
     // Böylece tablolardan birinde sütun veya erişim hatası olursa diğer aramalar kesilmez.
     final results = await Future.wait([
-      _client.from('uyeler').select().eq('plate', normalized).maybeSingle().catchError((e) {
+      _client
+          .from('uyeler')
+          .select()
+          .eq('plate', normalized)
+          .maybeSingle()
+          .catchError((e) {
         debugPrint('uyeler tablosu sorgulama hatası: $e');
         return null;
       }),
-      _client.from('misafirler').select().eq('arac_plaka', normalized).maybeSingle().catchError((e) {
+      _client
+          .from('misafirler')
+          .select()
+          .eq('arac_plaka', normalized)
+          .maybeSingle()
+          .catchError((e) {
         debugPrint('misafirler tablosu sorgulama hatası: $e');
         return null;
       }),
-      _client.from('misafir_davetleri').select().eq('plaka', normalized).maybeSingle().catchError((e) {
+      _client
+          .from('misafir_davetleri')
+          .select()
+          .eq('plaka', normalized)
+          .maybeSingle()
+          .catchError((e) {
         debugPrint('misafir_davetleri tablosu sorgulama hatası: $e');
         return null;
       }),
@@ -78,7 +91,8 @@ class SupabaseService {
     return PlakaSorguSonucu(
       uye: uyeJson != null ? Uye.fromJson(uyeJson) : null,
       misafir: misafirJson != null ? Misafir.fromJson(misafirJson) : null,
-      misafirDaveti: davetJson != null ? MisafirDaveti.fromJson(davetJson) : null,
+      misafirDaveti:
+          davetJson != null ? MisafirDaveti.fromJson(davetJson) : null,
       normalizedPlaka: normalized,
     );
   }
@@ -105,7 +119,7 @@ class SupabaseService {
   }) async {
     final normalized = normalizePlaka(plaka);
     final dbKayitTipi = _mapKayitTipiToDb(kayitTipi);
-    
+
     final data = {
       'plaka': normalized,
       'giris_zamani': DateTime.now().toIso8601String(),
@@ -159,7 +173,8 @@ class SupabaseService {
       'notlar': notlar,
     };
 
-    final response = await _client.from('misafir_davetleri').insert(data).select().single();
+    final response =
+        await _client.from('misafir_davetleri').insert(data).select().single();
     return MisafirDaveti.fromJson(response);
   }
 
@@ -179,7 +194,9 @@ class SupabaseService {
 
   // Bir davetin durumunu günceller (ör. 'bekliyor', 'geldi', 'iptal')
   Future<void> davetDurumGuncelle(String id, String durum) async {
-    await _client.from('misafir_davetleri').update({'durum': durum}).eq('id', id);
+    await _client
+        .from('misafir_davetleri')
+        .update({'durum': durum}).eq('id', id);
   }
 
   // Bir daveti iptal eder (durumu 'iptal' yapar)
@@ -189,7 +206,11 @@ class SupabaseService {
 
   // QR koddan okunan davet id'si ile daveti bulur ve PlakaSorguSonucu olarak döner
   Future<PlakaSorguSonucu?> davetIdIleSorgula(String davetId) async {
-    final json = await _client.from('misafir_davetleri').select().eq('id', davetId).maybeSingle();
+    final json = await _client
+        .from('misafir_davetleri')
+        .select()
+        .eq('id', davetId)
+        .maybeSingle();
     if (json == null) return null;
 
     final daveti = MisafirDaveti.fromJson(json);
@@ -197,6 +218,19 @@ class SupabaseService {
       misafirDaveti: daveti,
       normalizedPlaka: daveti.plaka,
     );
+  }
+
+  Future<DavetDogrulamaSonucu> misafirDavetiniDogrula(
+    String davetId, {
+    DateTime? now,
+  }) async {
+    final json = await _client
+        .from('misafir_davetleri')
+        .select()
+        .eq('id', davetId.trim())
+        .maybeSingle();
+    final davet = json == null ? null : MisafirDaveti.fromJson(json);
+    return GuestInvitationValidator.validate(davet, now: now);
   }
 
   // --- KIMLIK DOGRULAMA / AUTH METOTLARI ---

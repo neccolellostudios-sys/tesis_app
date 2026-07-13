@@ -1,6 +1,9 @@
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import '../services/supabase_service.dart';
+import '../services/role_guard.dart';
+import '../services/user_session.dart';
 import 'vale_gecmis_screen.dart';
 import 'qr_tara_screen.dart';
 
@@ -11,7 +14,11 @@ class ValeAnaSayfa extends StatefulWidget {
   State<ValeAnaSayfa> createState() => _ValeAnaSayfaState();
 }
 
-class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
+class _ValeAnaSayfaState extends State<ValeAnaSayfa>
+    with RoleGuardMixin<ValeAnaSayfa> {
+  @override
+  Set<UserRole> get allowedRoles => const {UserRole.personel};
+
   final SupabaseService _supabaseService = SupabaseService();
   final TextEditingController _plakaController = TextEditingController();
   final TextEditingController _notlarController = TextEditingController();
@@ -22,7 +29,9 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
 
   // QR tarama yalnızca web ve mobil (Android/iOS) platformlarda destekleniyor
   bool get _qrTaramaDestegi =>
-      kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   // QR kod tarayarak davet sorgulama yapar
   Future<void> _qrIleSorgula() async {
@@ -97,18 +106,22 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
       await _supabaseService.girisKaydet(
         plaka: _sorguSonucu!.normalizedPlaka,
         kayitTipi: _sorguSonucu!.kayitTipi,
-        notlar: _notlarController.text.trim().isEmpty ? null : _notlarController.text.trim(),
+        notlar: _notlarController.text.trim().isEmpty
+            ? null
+            : _notlarController.text.trim(),
       );
 
       if (_sorguSonucu!.misafirDaveti != null) {
-        await _supabaseService.davetDurumGuncelle(_sorguSonucu!.misafirDaveti!.id, 'geldi');
+        await _supabaseService.davetDurumGuncelle(
+            _sorguSonucu!.misafirDaveti!.id, 'geldi');
       }
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${_sorguSonucu!.normalizedPlaka} plakalı araç giriş kaydı başarıyla oluşturuldu.'),
+          content: Text(
+              '${_sorguSonucu!.normalizedPlaka} plakalı araç giriş kaydı başarıyla oluşturuldu.'),
           backgroundColor: Colors.green,
         ),
       );
@@ -164,7 +177,8 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ValeGecmisScreen()),
+                MaterialPageRoute(
+                    builder: (context) => const ValeGecmisScreen()),
               );
             },
           ),
@@ -240,7 +254,8 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: accentColor, width: 2),
+                            borderSide:
+                                const BorderSide(color: accentColor, width: 2),
                           ),
                         ),
                         style: const TextStyle(
@@ -269,7 +284,8 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                                 width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white),
                                 ),
                               )
                             : const Row(
@@ -279,7 +295,9 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                                   SizedBox(width: 8),
                                   Text(
                                     'Plaka Sorgula',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -303,7 +321,8 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                               SizedBox(width: 8),
                               Text(
                                 'QR Kod Tara',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -387,7 +406,8 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: badgeColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
@@ -440,7 +460,9 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
             ElevatedButton(
               onPressed: _girisKaydediliyor ? null : _girisKaydet,
               style: ElevatedButton.styleFrom(
-                backgroundColor: badgeColor == Colors.grey ? const Color(0xFF475569) : badgeColor,
+                backgroundColor: badgeColor == Colors.grey
+                    ? const Color(0xFF475569)
+                    : badgeColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
@@ -466,7 +488,8 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa> {
                           badgeColor == Colors.grey
                               ? 'Tanımsız Girişi Kaydet'
                               : 'Araç Girişini Onayla & Kaydet',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),

@@ -1,33 +1,166 @@
-import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:tesis_app/services/supabase_service.dart';
+import 'package:tesis_app/models/misafir_daveti.dart';
+import 'package:tesis_app/screens/dashboard_screen.dart';
+import 'package:tesis_app/screens/giris_ekrani.dart';
+import 'package:tesis_app/screens/misafir_daveti_screen.dart';
+import 'package:tesis_app/screens/misafir_giris_ekrani.dart';
+import 'package:tesis_app/screens/rol_secim_ekrani.dart';
+import 'package:tesis_app/screens/vale_ana_sayfa.dart';
+import 'package:tesis_app/screens/vale_gecmis_screen.dart';
+import 'package:tesis_app/services/guest_invitation_validator.dart';
+import 'package:tesis_app/services/user_session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
-    const MethodChannel channel = MethodChannel('plugins.flutter.io/shared_preferences');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-      if (methodCall.method == 'getAll') {
-        return <String, dynamic>{};
-      }
-      return null;
+  setUp(UserSession.clear);
+  tearDown(UserSession.clear);
+
+  group('Reaktif rota korumaları', () {
+    final protectedScreens = <String, Widget>{
+      'DashboardScreen': const DashboardScreen(),
+      'ValeAnaSayfa': const ValeAnaSayfa(),
+      'ValeGecmisScreen': const ValeGecmisScreen(),
+      'MisafirDavetiScreen': const MisafirDavetiScreen(),
+      'MisafirGirisEkrani': const MisafirGirisEkrani(),
+    };
+
+    for (final entry in protectedScreens.entries) {
+      testWidgets('${entry.key} rol yokken rol seçimine yönlendirir',
+          (tester) async {
+        await tester.pumpWidget(MaterialApp(home: entry.value));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RolSecimEkrani), findsOneWidget);
+        expect(find.text('Nasıl devam etmek istersiniz?'), findsOneWidget);
+      });
+    }
+
+    testWidgets('rol oturum sırasında temizlenince koruma reaktif çalışır',
+        (tester) async {
+      UserSession.startAuthenticatedSession(UserRole.uye);
+      await tester.pumpWidget(
+        const MaterialApp(home: DashboardScreen()),
+      );
+      await tester.pump();
+      expect(find.byType(DashboardScreen), findsOneWidget);
+
+      UserSession.clear();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RolSecimEkrani), findsOneWidget);
     });
   });
 
-  test('SupabaseService initialization and compilation test', () async {
-    // Initialize Supabase with default storage (which now uses the mocked SharedPreferences channel)
-    await Supabase.initialize(
-      url: 'https://fgmqxzbcpkbuowvwgwzs.supabase.co',
-      publishableKey: 'sb_publishable_C7-wQal9wHGMVhmp5uVzAw_4GyDjN6m',
-    );
+  group('Rol giriş ve çıkış akışı', () {
+    testWidgets('üye giriş modu seçilince rol kaydedilir', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: RolSecimEkrani()));
 
-    final service = SupabaseService();
-    expect(service, isNotNull);
+      await tester.tap(find.byKey(const Key('role-member')));
+      await tester.pumpAndSettle();
 
-    // Clean up Supabase client
-    Supabase.instance.client.dispose();
+      expect(UserSession.role, UserRole.uye);
+      expect(find.byType(GirisEkrani), findsOneWidget);
+    });
+
+    testWidgets('misafir çıkışı rolü sıfırlar', (tester) async {
+      UserSession.selectRole(UserRole.misafir);
+      await tester.pumpWidget(
+        const MaterialApp(home: MisafirGirisEkrani()),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('guest-logout')));
+      await tester.pumpAndSettle();
+
+      expect(UserSession.role, isNull);
+      expect(find.byType(RolSecimEkrani), findsOneWidget);
+    });
+
+    test('kimlik doğrulama çıkışı rolü sıfırlayabilir', () {
+      UserSession.startAuthenticatedSession(UserRole.personel);
+      expect(UserSession.isAuthenticated, isTrue);
+      UserSession.clear();
+      expect(UserSession.role, isNull);
+      expect(UserSession.isAuthenticated, isFalse);
+    });
+  });
+
+  group('Misafir daveti doğrulama', () {
+    MisafirDaveti davet({
+      String durum = 'bekliyor',
+      String tarih = '2026-07-15T00:00:00',
+    }) {
+      return MisafirDaveti(
+        id: 'DAVET-1',
+        misafirAd: 'Ayşe',
+        misafirSoyad: 'Yılmaz',
+        plaka: '34ABC123',
+        ziyaretTarihi: tarih,
+        durum: durum,
+      );
+    }
+
+    final now = DateTime.utc(2026, 7, 14, 21, 30); // Türkiye'de 15 Temmuz
+
+    test('yalnızca bekliyor durumunu kabul eder', () {
+      expect(
+        GuestInvitationValidator.validate(davet(), now: now).durum,
+        DavetDogrulamaDurumu.gecerli,
+      );
+      expect(
+        GuestInvitationValidator.validate(davet(durum: 'geldi'), now: now)
+            .durum,
+        DavetDogrulamaDurumu.kullanilmis,
+      );
+      expect(
+        GuestInvitationValidator.validate(davet(durum: 'iptal'), now: now)
+            .durum,
+        DavetDogrulamaDurumu.iptal,
+      );
+      expect(
+        GuestInvitationValidator.validate(davet(durum: 'bilinmiyor'), now: now)
+            .durum,
+        DavetDogrulamaDurumu.gecersiz,
+      );
+    });
+
+    test('Türkiye yerel gününde bugün ve geleceği kabul eder', () {
+      final bugun = GuestInvitationValidator.validate(
+        davet(tarih: '2026-07-14T22:00:00Z'), // Türkiye'de 15 Temmuz
+        now: now,
+      );
+      final gelecek = GuestInvitationValidator.validate(
+        davet(tarih: '2026-07-16T00:00:00+03:00'),
+        now: now,
+      );
+
+      expect(bugun.durum, DavetDogrulamaDurumu.gecerli);
+      expect(gelecek.durum, DavetDogrulamaDurumu.gecerli);
+    });
+
+    test('Türkiye yerel gününden eski daveti reddeder', () {
+      final sonuc = GuestInvitationValidator.validate(
+        davet(tarih: '2026-07-14T18:00:00Z'), // Türkiye'de 14 Temmuz
+        now: now,
+      );
+
+      expect(sonuc.durum, DavetDogrulamaDurumu.suresiDolmus);
+    });
+
+    test('bulunamayan veya tarihi bozuk daveti reddeder', () {
+      expect(
+        GuestInvitationValidator.validate(null, now: now).durum,
+        DavetDogrulamaDurumu.bulunamadi,
+      );
+      expect(
+        GuestInvitationValidator.validate(
+          davet(tarih: 'geçersiz-tarih'),
+          now: now,
+        ).durum,
+        DavetDogrulamaDurumu.suresiDolmus,
+      );
+    });
   });
 }

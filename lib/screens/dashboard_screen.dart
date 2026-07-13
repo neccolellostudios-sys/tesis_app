@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
 import '../services/supabase_service.dart';
+import '../services/role_guard.dart';
+import '../services/user_session.dart';
 import 'vale_ana_sayfa.dart';
 import 'misafir_daveti_screen.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen>
+    with RoleGuardMixin<DashboardScreen> {
+  @override
+  Set<UserRole> get allowedRoles => const {UserRole.uye};
 
   @override
   Widget build(BuildContext context) {
@@ -29,10 +40,13 @@ class DashboardScreen extends StatelessWidget {
         ),
       ),
       const _DashboardModule(title: 'Üyelik', icon: Icons.badge_outlined),
-      const _DashboardModule(title: 'Rezervasyon', icon: Icons.event_available_outlined),
+      const _DashboardModule(
+          title: 'Rezervasyon', icon: Icons.event_available_outlined),
       const _DashboardModule(title: 'Kort Takvimi', icon: Icons.sports_tennis),
-      const _DashboardModule(title: 'Restoran', icon: Icons.restaurant_outlined),
-      const _DashboardModule(title: 'Aidat & Ödeme', icon: Icons.receipt_long_outlined),
+      const _DashboardModule(
+          title: 'Restoran', icon: Icons.restaurant_outlined),
+      const _DashboardModule(
+          title: 'Aidat & Ödeme', icon: Icons.receipt_long_outlined),
       const _DashboardModule(title: 'Duyurular', icon: Icons.campaign_outlined),
       const _DashboardModule(title: 'Ayarlar', icon: Icons.settings_outlined),
     ];
@@ -62,7 +76,10 @@ class DashboardScreen extends StatelessWidget {
           crossAxisSpacing: 16,
           childAspectRatio: 1.1,
           children: modules
-              .map((module) => _ModuleCard(module: module, accentColor: accentColor, primaryColor: primaryColor))
+              .map((module) => _ModuleCard(
+                  module: module,
+                  accentColor: accentColor,
+                  primaryColor: primaryColor))
               .toList(),
         ),
       ),
@@ -90,7 +107,11 @@ class DashboardScreen extends StatelessWidget {
     );
 
     if (confirm == true) {
-      await SupabaseService().cikisYap();
+      try {
+        await SupabaseService().cikisYap();
+      } finally {
+        UserSession.clear();
+      }
       // Navigasyon, main.dart'taki auth-state dinleyicisi tarafından otomatik yapılır.
     }
   }
@@ -111,7 +132,10 @@ class _ModuleCard extends StatelessWidget {
   final Color accentColor;
   final Color primaryColor;
 
-  const _ModuleCard({required this.module, required this.accentColor, required this.primaryColor});
+  const _ModuleCard(
+      {required this.module,
+      required this.accentColor,
+      required this.primaryColor});
 
   @override
   Widget build(BuildContext context) {
@@ -157,14 +181,18 @@ class _ModuleCard extends StatelessWidget {
                 top: 8,
                 right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: Colors.grey.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
                     'Yakında',
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey),
                   ),
                 ),
               ),

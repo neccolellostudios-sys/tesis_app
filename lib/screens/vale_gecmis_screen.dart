@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/vale_kayit.dart';
 import '../services/supabase_service.dart';
+import '../services/role_guard.dart';
+import '../services/user_session.dart';
 
 class ValeGecmisScreen extends StatefulWidget {
   const ValeGecmisScreen({super.key});
@@ -9,19 +11,27 @@ class ValeGecmisScreen extends StatefulWidget {
   State<ValeGecmisScreen> createState() => _ValeGecmisScreenState();
 }
 
-class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
+class _ValeGecmisScreenState extends State<ValeGecmisScreen>
+    with RoleGuardMixin<ValeGecmisScreen> {
+  @override
+  Set<UserRole> get allowedRoles => const {UserRole.personel};
+
   final SupabaseService _supabaseService = SupabaseService();
   List<ValeKayit> _tumKayitlar = [];
   List<ValeKayit> _filtreliKayitlar = [];
   bool _isLoading = true;
 
   String _searchQuery = '';
-  String _selectedFilter = 'Tümü'; // 'Tümü', 'Üye', 'Misafir', 'Davetli', 'Tanımsız'
+  String _selectedFilter =
+      'Tümü'; // 'Tümü', 'Üye', 'Misafir', 'Davetli', 'Tanımsız'
 
   @override
   void initState() {
     super.initState();
-    _verileriYukle();
+    if (allowedRoles.contains(UserSession.role) &&
+        UserSession.isAuthenticated) {
+      _verileriYukle();
+    }
   }
 
   // Supabase'den geçmiş kayıtları çeker
@@ -56,7 +66,8 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
     setState(() {
       _filtreliKayitlar = _tumKayitlar.where((kayit) {
         // Plaka ile Arama
-        final plakaEslesiyor = kayit.plaka.toLowerCase().contains(_searchQuery.toLowerCase());
+        final plakaEslesiyor =
+            kayit.plaka.toLowerCase().contains(_searchQuery.toLowerCase());
 
         // Tip Filtresi
         bool tipEslesiyor = true;
@@ -78,7 +89,8 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${kayit.plaka} plakalı aracın çıkış saati kaydedildi.'),
+          content:
+              Text('${kayit.plaka} plakalı aracın çıkış saati kaydedildi.'),
           backgroundColor: Colors.blueGrey,
         ),
       );
@@ -142,7 +154,8 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -167,8 +180,12 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                                 },
                                 selectedColor: accentColor,
                                 labelStyle: TextStyle(
-                                  fontWeight: _selectedFilter == filterName ? FontWeight.bold : FontWeight.normal,
-                                  color: _selectedFilter == filterName ? Colors.white : Colors.black87,
+                                  fontWeight: _selectedFilter == filterName
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: _selectedFilter == filterName
+                                      ? Colors.white
+                                      : Colors.black87,
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(20),
@@ -191,10 +208,12 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                     child: _filtreliKayitlar.isEmpty
                         ? _buildBosEkran()
                         : ListView.builder(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 12),
                             itemCount: _filtreliKayitlar.length,
                             itemBuilder: (context, index) {
-                              return _buildValeKayitCard(_filtreliKayitlar[index]);
+                              return _buildValeKayitCard(
+                                  _filtreliKayitlar[index]);
                             },
                           ),
                   ),
@@ -218,7 +237,8 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
         const Center(
           child: Text(
             'Kayıt bulunamadı',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey),
+            style: TextStyle(
+                fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey),
           ),
         ),
         const Center(
@@ -273,7 +293,8 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                   children: [
                     // Plaka Gösterimi
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(8),
@@ -292,7 +313,8 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                     const SizedBox(width: 8),
                     // Tip Çipi
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: typeColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
@@ -311,9 +333,12 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
 
                 // İçeride / Dışarıda Durum Göstergesi
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isInside ? Colors.green.withValues(alpha: 0.1) : Colors.grey.withValues(alpha: 0.1),
+                    color: isInside
+                        ? Colors.green.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -355,13 +380,15 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                     children: [
                       Text(
                         'Giriş: ${_formatDateTime(kayit.girisZamani)}',
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                        style: const TextStyle(
+                            fontSize: 13, color: Color(0xFF475569)),
                       ),
                       if (!isInside) ...[
                         const SizedBox(height: 2),
                         Text(
                           'Çıkış: ${_formatDateTime(kayit.cikisZamani!)}',
-                          style: TextStyle(fontSize: 13, color: Colors.red[400]),
+                          style:
+                              TextStyle(fontSize: 13, color: Colors.red[400]),
                         ),
                       ],
                     ],
@@ -383,12 +410,16 @@ class _ValeGecmisScreenState extends State<ValeGecmisScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.comment_outlined, size: 14, color: Colors.grey),
+                    const Icon(Icons.comment_outlined,
+                        size: 14, color: Colors.grey),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         kayit.notlar!,
-                        style: const TextStyle(fontSize: 12, color: Colors.black87, fontStyle: FontStyle.italic),
+                        style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black87,
+                            fontStyle: FontStyle.italic),
                       ),
                     ),
                   ],
