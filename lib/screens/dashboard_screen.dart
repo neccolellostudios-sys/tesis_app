@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../services/supabase_service.dart';
 import '../services/role_guard.dart';
 import '../services/user_session.dart';
-import 'vale_ana_sayfa.dart';
 import 'misafir_daveti_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -23,14 +22,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     const accentColor = Color(0xFF6366F1);
 
     final modules = <_DashboardModule>[
-      _DashboardModule(
-        title: 'Vale',
-        icon: Icons.local_parking,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const ValeAnaSayfa()),
-        ),
-      ),
       _DashboardModule(
         title: 'Misafir Daveti',
         icon: Icons.mail_outline,
