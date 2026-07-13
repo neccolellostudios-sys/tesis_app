@@ -222,7 +222,8 @@ class SupabaseService {
   Future<AuthResponse> kayitOl({
     required String email,
     required String sifre,
-    required String adSoyad,
+    required String ad,
+    required String soyad,
     required String telefon,
   }) async {
     final response = await _client.auth.signUp(
@@ -235,9 +236,13 @@ class SupabaseService {
       try {
         await _client.from('kullanicilar').insert({
           'id': user.id,
-          'ad_soyad': adSoyad,
+          'ad': ad,
+          'soyad': soyad,
           'telefon': telefon,
           'email': email,
+          // Gerçek şifre yalnızca Supabase Auth'ta tutulur; bu kolon
+          // NOT NULL olduğu için tablo kısıtı gereği dolduruluyor.
+          'sifre_hash': 'supabase_auth_managed',
         });
       } catch (e) {
         // Profil tablosuna yazma başarısız olursa hata fırlatıyoruz.

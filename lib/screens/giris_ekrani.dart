@@ -101,13 +101,13 @@ class _GirisEkraniState extends State<GirisEkrani> with SingleTickerProviderStat
 
     final ad = _kayitAdController.text.trim();
     final soyad = _kayitSoyadController.text.trim();
-    final fullAdSoyad = '$ad $soyad';
 
     try {
       await _supabaseService.kayitOl(
         email: _kayitEmailController.text.trim(),
         sifre: _kayitSifreController.text.trim(),
-        adSoyad: fullAdSoyad,
+        ad: ad,
+        soyad: soyad,
         telefon: _kayitTelefonController.text.trim(),
       );
 
