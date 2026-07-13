@@ -167,7 +167,7 @@ class SupabaseService {
       'misafir_ad': misafirAd,
       'misafir_soyad': misafirSoyad,
       'plaka': normalizePlaka(plaka),
-      'ziyaret_tarihi': ziyaretTarihi.toIso8601String(),
+      'gelis_tarihi': ziyaretTarihi.toIso8601String(),
       'durum': 'bekliyor',
       'davet_eden_uye_id': user.id,
       'notlar': notlar,
@@ -187,7 +187,7 @@ class SupabaseService {
         .from('misafir_davetleri')
         .select()
         .eq('davet_eden_uye_id', user.id)
-        .order('ziyaret_tarihi', ascending: false);
+        .order('gelis_tarihi', ascending: false);
 
     return response.map((json) => MisafirDaveti.fromJson(json)).toList();
   }

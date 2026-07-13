@@ -40,7 +40,7 @@ class MisafirDaveti {
       'misafir_ad': misafirAd,
       'misafir_soyad': misafirSoyad,
       'plaka': plaka,
-      'ziyaret_tarihi': ziyaretTarihi,
+      'gelis_tarihi': ziyaretTarihi,
       'durum': durum,
       'davet_eden_uye_id': davetEdenUyeId,
       'notlar': notlar,
