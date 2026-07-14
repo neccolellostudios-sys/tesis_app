@@ -155,7 +155,7 @@ class SupabaseService {
     required String misafirAd,
     required String misafirSoyad,
     required String plaka,
-    required DateTime ziyaretTarihi,
+    required DateTime gelisTarihi,
     String? notlar,
   }) async {
     final user = currentUser;
@@ -167,7 +167,7 @@ class SupabaseService {
       'misafir_ad': misafirAd,
       'misafir_soyad': misafirSoyad,
       'plaka': normalizePlaka(plaka),
-      'gelis_tarihi': ziyaretTarihi.toIso8601String(),
+      'gelis_tarihi': gelisTarihi.toIso8601String(),
       'durum': 'bekliyor',
       'davet_eden_uye_id': user.id,
       'notlar': notlar,

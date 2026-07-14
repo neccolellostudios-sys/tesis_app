@@ -3,7 +3,7 @@ class MisafirDaveti {
   final String misafirAd;
   final String misafirSoyad;
   final String plaka;
-  final String? ziyaretTarihi;
+  final String? gelisTarihi;
   final String? durum;
   final String? davetEdenUyeId;
   final String? notlar;
@@ -13,7 +13,7 @@ class MisafirDaveti {
     required this.misafirAd,
     required this.misafirSoyad,
     required this.plaka,
-    this.ziyaretTarihi,
+    this.gelisTarihi,
     this.durum,
     this.davetEdenUyeId,
     this.notlar,
@@ -27,7 +27,7 @@ class MisafirDaveti {
       misafirAd: json['misafir_ad']?.toString() ?? '',
       misafirSoyad: json['misafir_soyad']?.toString() ?? '',
       plaka: json['plaka']?.toString() ?? '',
-      ziyaretTarihi: json['gelis_tarihi']?.toString() ?? json['ziyaret_tarihi']?.toString() ?? json['tarih']?.toString(),
+      gelisTarihi: json['gelis_tarihi']?.toString() ?? json['tarih']?.toString(),
       durum: json['durum']?.toString(),
       davetEdenUyeId: json['davet_eden_uye_id']?.toString(),
       notlar: json['notlar']?.toString(),
@@ -40,7 +40,7 @@ class MisafirDaveti {
       'misafir_ad': misafirAd,
       'misafir_soyad': misafirSoyad,
       'plaka': plaka,
-      'gelis_tarihi': ziyaretTarihi,
+      'gelis_tarihi': gelisTarihi,
       'durum': durum,
       'davet_eden_uye_id': davetEdenUyeId,
       'notlar': notlar,

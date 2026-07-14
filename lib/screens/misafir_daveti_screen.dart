@@ -85,7 +85,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
   final _notController = TextEditingController();
   final _aramaController = TextEditingController();
 
-  DateTime? _ziyaretTarihi;
+  DateTime? _gelisTarihi;
   TimeOfDay? _girisSaati;
   TimeOfDay? _cikisSaati;
   String _filtre = 'hepsi';
@@ -137,12 +137,12 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
   Future<void> _tarihSec() async {
     final secilen = await showDatePicker(
       context: context,
-      initialDate: _ziyaretTarihi ?? DateTime.now(),
+      initialDate: _gelisTarihi ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (secilen != null) {
-      setState(() => _ziyaretTarihi = secilen);
+      setState(() => _gelisTarihi = secilen);
     }
   }
 
@@ -160,7 +160,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
 
   Future<void> _davetOlustur() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_ziyaretTarihi == null) {
+    if (_gelisTarihi == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('Lütfen ziyaret tarihi seçin.'),
@@ -190,7 +190,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
         misafirAd: _adController.text.trim(),
         misafirSoyad: _soyadController.text.trim(),
         plaka: _plakaController.text.trim(),
-        ziyaretTarihi: _ziyaretTarihi!,
+        gelisTarihi: _gelisTarihi!,
         notlar: MisafirDavetiHelpers.notuYapilandir(
           _girisSaati!,
           _cikisSaati!,
@@ -205,7 +205,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
       _plakaController.clear();
       _notController.clear();
       setState(() {
-        _ziyaretTarihi = null;
+        _gelisTarihi = null;
         _girisSaati = null;
         _cikisSaati = null;
       });
@@ -280,7 +280,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
             onPressed: () => SharePlus.instance.share(ShareParams(
               text: MisafirDavetiHelpers.paylasimMetni(
                 davet,
-                _formatTarih(davet.ziyaretTarihi),
+                _formatTarih(davet.gelisTarihi),
               ),
             )),
             icon: const Icon(Icons.share),
@@ -479,9 +479,9 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text(_ziyaretTarihi == null
+                  child: Text(_gelisTarihi == null
                       ? 'Tarih seçin'
-                      : _formatTarih(_ziyaretTarihi!.toIso8601String())),
+                      : _formatTarih(_gelisTarihi!.toIso8601String())),
                 ),
               ),
               const SizedBox(height: 16),
@@ -609,7 +609,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
                 const Icon(Icons.calendar_today_outlined,
                     size: 14, color: Colors.blueGrey),
                 const SizedBox(width: 6),
-                Text(_formatTarih(davet.ziyaretTarihi),
+                Text(_formatTarih(davet.gelisTarihi),
                     style: const TextStyle(
                         fontSize: 13, color: Color(0xFF475569))),
               ],

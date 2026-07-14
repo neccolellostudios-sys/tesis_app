@@ -69,12 +69,12 @@ class GuestInvitationValidator {
       );
     }
 
-    final ziyaretTarihi = _turkiyeTarihi(davet.ziyaretTarihi);
+    final gelisTarihi = _turkiyeTarihi(davet.gelisTarihi);
     final turkiyeBugun =
         _turkiyeTarihi((now ?? DateTime.now()).toIso8601String());
-    if (ziyaretTarihi == null ||
+    if (gelisTarihi == null ||
         turkiyeBugun == null ||
-        ziyaretTarihi.isBefore(turkiyeBugun)) {
+        gelisTarihi.isBefore(turkiyeBugun)) {
       return DavetDogrulamaSonucu(
         DavetDogrulamaDurumu.suresiDolmus,
         davet: davet,

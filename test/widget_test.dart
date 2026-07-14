@@ -157,7 +157,7 @@ void main() {
         misafirAd: 'Ayşe',
         misafirSoyad: 'Yılmaz',
         plaka: '34ABC123',
-        ziyaretTarihi: tarih,
+        gelisTarihi: tarih,
         durum: durum,
       );
     }
@@ -230,7 +230,7 @@ void main() {
           misafirAd: 'IŞIL',
           misafirSoyad: 'İnce',
           plaka: '34 IST 34',
-          ziyaretTarihi: '2026-07-15',
+          gelisTarihi: '2026-07-15',
           durum: 'bekliyor',
           notlar: notlar,
         );
@@ -271,7 +271,7 @@ void main() {
         misafirAd: 'Ayşe',
         misafirSoyad: 'Yılmaz',
         plaka: '34ABC123',
-        ziyaretTarihi: '2026-07-15',
+        gelisTarihi: '2026-07-15',
         durum: 'bekliyor',
         notlar: '[Saat: 10:00 - 12:00] Karşılanacak',
       );

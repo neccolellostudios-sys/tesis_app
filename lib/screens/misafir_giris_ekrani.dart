@@ -85,7 +85,7 @@ class _MisafirGirisEkraniState extends State<MisafirGirisEkrani>
                     _InfoRow(label: 'Plaka', value: davet?.plaka ?? '-'),
                     _InfoRow(
                         label: 'Ziyaret Tarihi',
-                        value: _tarih(davet?.ziyaretTarihi)),
+                        value: _tarih(davet?.gelisTarihi)),
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
