@@ -6,6 +6,8 @@ import '../services/role_guard.dart';
 import '../services/user_session.dart';
 import 'vale_gecmis_screen.dart';
 import 'qr_tara_screen.dart';
+import '../services/guest_invitation_validator.dart';
+import '../services/qr_verification_helper.dart';
 
 class ValeAnaSayfa extends StatefulWidget {
   const ValeAnaSayfa({super.key});
@@ -33,7 +35,7 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
-  // QR kod tarayarak davet sorgulama yapar
+  // QR kod tarayarak davet sorgulama ve onaylama/red işlemini yapar
   Future<void> _qrIleSorgula() async {
     final kod = await Navigator.push<String>(
       context,
@@ -47,25 +49,34 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
       _sorguSonucu = null;
     });
 
-    final sonuc = await _supabaseService.davetIdIleSorgula(kod);
-
-    if (!mounted) return;
-
-    if (sonuc == null) {
-      setState(() => _isLoading = false);
+    try {
+      await QrVerificationHelper.verifyAndShowDialog(
+        context: context,
+        kod: kod,
+        supabaseService: _supabaseService,
+        onSuccess: () {
+          // Giriş işlemi onaylandığında formu temizle veya gerekirse yenile
+          setState(() {
+            _plakaController.clear();
+            _notlarController.clear();
+            _sorguSonucu = null;
+          });
+        },
+      );
+    } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('QR koduna ait bir davet bulunamadı.'),
+        SnackBar(
+          content: Text('Doğrulama esnasında hata oluştu: $e'),
           backgroundColor: Colors.redAccent,
         ),
       );
-      return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
-
-    setState(() {
-      _sorguSonucu = sonuc;
-      _isLoading = false;
-    });
   }
 
   // Plakayı normalize ederek sorgulama yapar

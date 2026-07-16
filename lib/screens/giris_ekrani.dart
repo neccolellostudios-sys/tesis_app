@@ -6,6 +6,7 @@ import 'guest_invitation_dialog.dart';
 import 'misafir_giris_ekrani.dart';
 import 'dashboard_screen.dart';
 import 'vale_ana_sayfa.dart';
+import 'danisma_ana_sayfa.dart';
 
 class GirisEkrani extends StatefulWidget {
   final UserRole? role;
@@ -183,9 +184,14 @@ class _GirisEkraniState extends State<GirisEkrani>
 
   void _kimlikDogrulanmisEkranaGit() {
     final role = UserSession.role ?? UserRole.uye;
-    final screen = role == UserRole.personel
-        ? const ValeAnaSayfa()
-        : const DashboardScreen();
+    final Widget screen;
+    if (role == UserRole.personel) {
+      screen = const ValeAnaSayfa();
+    } else if (role == UserRole.danisma) {
+      screen = const DanismaAnaSayfa();
+    } else {
+      screen = const DashboardScreen();
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => screen),
       (_) => false,

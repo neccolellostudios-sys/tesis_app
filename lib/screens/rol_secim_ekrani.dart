@@ -5,6 +5,7 @@ import 'guest_invitation_dialog.dart';
 import 'misafir_giris_ekrani.dart';
 import 'dashboard_screen.dart';
 import 'vale_ana_sayfa.dart';
+import 'danisma_ana_sayfa.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class RolSecimEkrani extends StatelessWidget {
@@ -26,9 +27,14 @@ class RolSecimEkrani extends StatelessWidget {
     UserSession.selectRole(role);
     if (_aktifKimlikOturumuVar()) {
       UserSession.setAuthenticated(true);
-      final screen = role == UserRole.personel
-          ? const ValeAnaSayfa()
-          : const DashboardScreen();
+      final Widget screen;
+      if (role == UserRole.personel) {
+        screen = const ValeAnaSayfa();
+      } else if (role == UserRole.danisma) {
+        screen = const DanismaAnaSayfa();
+      } else {
+        screen = const DashboardScreen();
+      }
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => screen),
         (_) => false,
@@ -106,6 +112,15 @@ class RolSecimEkrani extends StatelessWidget {
                     subtitle: 'Vale operasyon ve geçmiş kayıtları',
                     color: const Color(0xFF10B981),
                     onTap: () => _kimlikGirisi(context, UserRole.personel),
+                  ),
+                  const SizedBox(height: 14),
+                  _RoleCard(
+                    key: const Key('role-danisma'),
+                    icon: Icons.info_outline_rounded,
+                    title: 'Danışma Görevlisiyim',
+                    subtitle: 'Günün misafir listesi ve QR doğrulama',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () => _kimlikGirisi(context, UserRole.danisma),
                   ),
                 ],
               ),

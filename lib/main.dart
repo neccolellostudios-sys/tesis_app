@@ -6,6 +6,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/misafir_giris_ekrani.dart';
 import 'screens/rol_secim_ekrani.dart';
 import 'screens/vale_ana_sayfa.dart';
+import 'screens/danisma_ana_sayfa.dart';
 import 'services/user_session.dart';
 
 void main() async {
@@ -158,6 +159,8 @@ class _MyAppState extends State<MyApp> {
         return const DashboardScreen();
       case UserRole.personel:
         return const ValeAnaSayfa();
+      case UserRole.danisma:
+        return const DanismaAnaSayfa();
       case UserRole.misafir:
         return const MisafirGirisEkrani();
     }

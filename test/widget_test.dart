@@ -9,6 +9,7 @@ import 'package:tesis_app/screens/misafir_giris_ekrani.dart';
 import 'package:tesis_app/screens/rol_secim_ekrani.dart';
 import 'package:tesis_app/screens/vale_ana_sayfa.dart';
 import 'package:tesis_app/screens/vale_gecmis_screen.dart';
+import 'package:tesis_app/screens/danisma_ana_sayfa.dart';
 import 'package:tesis_app/services/guest_invitation_validator.dart';
 import 'package:tesis_app/services/user_session.dart';
 
@@ -84,6 +85,7 @@ void main() {
       'ValeGecmisScreen': const ValeGecmisScreen(),
       'MisafirDavetiScreen': const MisafirDavetiScreen(),
       'MisafirGirisEkrani': const MisafirGirisEkrani(),
+      'DanismaAnaSayfa': const DanismaAnaSayfa(),
     };
 
     for (final entry in protectedScreens.entries) {
@@ -121,6 +123,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(UserSession.role, UserRole.uye);
+      expect(find.byType(GirisEkrani), findsOneWidget);
+    });
+
+    testWidgets('danışma görevlisi giriş modu seçilince rol kaydedilir', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: RolSecimEkrani()));
+
+      final finder = find.byKey(const Key('role-danisma'));
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+
+      expect(UserSession.role, UserRole.danisma);
       expect(find.byType(GirisEkrani), findsOneWidget);
     });
 
@@ -232,7 +246,7 @@ void main() {
           plaka: '34 IST 34',
           gelisTarihi: '2026-07-15',
           durum: 'bekliyor',
-          notlar: notlar,
+          not: notlar,
         );
 
     test('Türkçe I/İ/ı/i dönüşümleriyle tüm alanlarda arar', () {
@@ -247,8 +261,7 @@ void main() {
 
     test('yapılandırılmış çok satırlı notu regex ile ayrıştırır', () {
       final sonuc = MisafirDavetiHelpers.notuAyristir(
-        '[Saat: 09:05 - 18:30] İlk satır\nİkinci satır',
-      );
+          '[Saat: 09:05 - 18:30] İlk satır\nİkinci satır');
       expect(sonuc.giris, '09:05');
       expect(sonuc.cikis, '18:30');
       expect(sonuc.kullaniciNotu, 'İlk satır\nİkinci satır');
@@ -257,7 +270,7 @@ void main() {
 
     test('eski notu korur ve paylaşımda Tüm gün kullanır', () {
       final kayit = davet(notlar: 'Eski format\nçok satırlı not');
-      final sonuc = MisafirDavetiHelpers.notuAyristir(kayit.notlar);
+      final sonuc = MisafirDavetiHelpers.notuAyristir(kayit.not);
       final metin = MisafirDavetiHelpers.paylasimMetni(kayit, '15.07.2026');
       expect(sonuc.kullaniciNotu, 'Eski format\nçok satırlı not');
       expect(sonuc.saatli, isFalse);
@@ -273,10 +286,10 @@ void main() {
         plaka: '34ABC123',
         gelisTarihi: '2026-07-15',
         durum: 'bekliyor',
-        notlar: '[Saat: 10:00 - 12:00] Karşılanacak',
+        not: '[Saat: 10:00 - 12:00] Karşılanacak',
       );
       expect(MisafirDavetiHelpers.paylasimMetni(kayit, '15.07.2026'),
-          'Tesis Giriş Davetiyeniz\nMisafir: Ayşe Yılmaz\nPlaka: 34ABC123\nTarih: 15.07.2026 10:00 - 12:00\nDavetiye Kodu: DAVET-42');
+          'Tesis Giriş Davetiyeniz\nMisafir: Ayşe Yılmaz\nPlaka: 34ABC123\nTarih: 15.07.2026 10:00 - 12:00\nDavetiye Kodu: DAVET-42\n\nhttps://api.qrserver.com/v1/create-qr-code/?size=300x300&data=DAVET-42');
     });
 
     test('eşit ve gecelik saat aralıklarını reddeder', () {

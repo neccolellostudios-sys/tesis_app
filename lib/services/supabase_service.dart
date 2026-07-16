@@ -163,6 +163,22 @@ class SupabaseService {
       throw StateError('Davet oluşturmak için giriş yapmış olmalısınız.');
     }
 
+    String? davetEdenAd;
+    try {
+      final profil = await _client
+          .from('kullanicilar')
+          .select('ad, soyad')
+          .eq('id', user.id)
+          .maybeSingle();
+      if (profil != null) {
+        final ad = profil['ad']?.toString() ?? '';
+        final soyad = profil['soyad']?.toString() ?? '';
+        davetEdenAd = '$ad $soyad'.trim();
+      }
+    } catch (e) {
+      debugPrint('Kullanıcı profil ad ve soyad sorgulama hatası: $e');
+    }
+
     final data = {
       'misafir_ad': misafirAd,
       'misafir_soyad': misafirSoyad,
@@ -170,7 +186,9 @@ class SupabaseService {
       'gelis_tarihi': gelisTarihi.toIso8601String(),
       'durum': 'bekliyor',
       'davet_eden_uye_id': user.id,
-      'notlar': notlar,
+      'davet_eden_id': user.id,
+      'davet_eden_ad': davetEdenAd,
+      'not': notlar,
     };
 
     final response =
@@ -188,6 +206,21 @@ class SupabaseService {
         .select()
         .eq('davet_eden_uye_id', user.id)
         .order('gelis_tarihi', ascending: false);
+
+    return response.map((json) => MisafirDaveti.fromJson(json)).toList();
+  }
+
+  // Günün misafir davetlerini getirir (Türkiye yerel bugünkü tarihine göre)
+  Future<List<MisafirDaveti>> gununDavetleriniGetir() async {
+    final trTime = DateTime.now().toUtc().add(const Duration(hours: 3));
+    final bugunStr =
+        "${trTime.year}-${trTime.month.toString().padLeft(2, '0')}-${trTime.day.toString().padLeft(2, '0')}";
+
+    final List<dynamic> response = await _client
+        .from('misafir_davetleri')
+        .select()
+        .eq('gelis_tarihi', bugunStr)
+        .order('created_at', ascending: false);
 
     return response.map((json) => MisafirDaveti.fromJson(json)).toList();
   }

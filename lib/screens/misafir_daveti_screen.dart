@@ -50,18 +50,19 @@ class MisafirDavetiHelpers {
   static bool aramaylaEslesir(MisafirDaveti davet, String sorgu) {
     final aranan = turkceKucult(sorgu.trim());
     if (aranan.isEmpty) return true;
-    final not = notuAyristir(davet.notlar).kullaniciNotu;
+    final not = notuAyristir(davet.not).kullaniciNotu;
     return [davet.misafirAd, davet.misafirSoyad, davet.plaka, not]
         .any((alan) => turkceKucult(alan).contains(aranan));
   }
 
   static String paylasimMetni(MisafirDaveti davet, String tarih) {
-    final saat = notuAyristir(davet.notlar).saatAraligi;
+    final saat = notuAyristir(davet.not).saatAraligi;
     return 'Tesis Giriş Davetiyeniz\n'
         'Misafir: ${davet.misafirAdSoyad}\n'
         'Plaka: ${davet.plaka}\n'
         'Tarih: $tarih $saat\n'
-        'Davetiye Kodu: ${davet.id}';
+        'Davetiye Kodu: ${davet.id}\n\n'
+        'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${davet.id}';
   }
 }
 
@@ -555,7 +556,7 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
   Widget _buildDavetKarti(MisafirDaveti davet) {
     final durumBilgisi = _durumBilgisi(davet.durum);
     final bekliyor = davet.durum == null || davet.durum == 'bekliyor';
-    final davetNotu = MisafirDavetiHelpers.notuAyristir(davet.notlar);
+    final davetNotu = MisafirDavetiHelpers.notuAyristir(davet.not);
 
     return Card(
       elevation: 2,
