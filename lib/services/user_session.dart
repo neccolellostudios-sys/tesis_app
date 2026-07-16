@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-enum UserRole { uye, misafir, personel }
+enum UserRole { uye, misafir, personel, danisma }
 
 /// Uygulama açık olduğu sürece seçilen rolü tutan istemci oturumu.
 class UserSession {

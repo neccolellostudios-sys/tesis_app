@@ -183,7 +183,7 @@ class _GirisEkraniState extends State<GirisEkrani>
 
   void _kimlikDogrulanmisEkranaGit() {
     final role = UserSession.role ?? UserRole.uye;
-    final screen = role == UserRole.personel
+    final screen = role == UserRole.personel || role == UserRole.danisma
         ? const ValeAnaSayfa()
         : const DashboardScreen();
     Navigator.of(context).pushAndRemoveUntil(

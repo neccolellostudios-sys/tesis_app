@@ -1,0 +1,91 @@
+İstenen departman seçim akışı tamamlandı. `Personelim` artık Vale ve Danışma departmanlarını sunuyor; oturum durumuna ve seçilen role göre yönlendirme yapılıyor.
+
+Dosya raporu:
+
+- `lib/models/department.dart` — Genişletilebilir `Department` modeli ve statik Vale/Danışma listesi eklendi.
+- `lib/screens/departman_secim_ekrani.dart` — Animasyonlu, modern departman seçim ekranı ve oturum kontrollü yönlendirme eklendi.
+- `lib/screens/rol_secim_ekrani.dart` — Eski doğrudan personel akışı kaldırılarak departman seçimine bağlandı.
+- `lib/screens/giris_ekrani.dart` — Başarılı giriş sonrası Danışma ve Vale rolleri personel çalışma ekranına yönlendirildi.
+- `lib/services/user_session.dart` — `UserRole.danisma` eklendi.
+- `lib/main.dart` — Aktif Danışma oturumunun doğru başlangıç ekranına dönmesi sağlandı.
+- `lib/screens/vale_ana_sayfa.dart` — Ortak personel ekranı Danışma rolüne açıldı.
+- `test/widget_test.dart` — Eski kartın kaldırılması, departman ekranı, Vale/Danışma login rotaları ve aktif oturum rotası test edildi.
+
+`flutter analyze` sonucu: `No issues found!`
+
+Proof — `flutter test test/widget_test.dart` tam çıktısı:
+
+```text
+Resolving dependencies...
+Downloading packages...
+  app_links 6.4.1 (7.2.1 available)
+  app_links_platform_interface 2.0.2 (2.0.4 available)
+  async 2.11.0 (2.13.1 available)
+  boolean_selector 2.1.1 (2.1.2 available)
+  cupertino_icons 1.0.8 (1.0.9 available)
+  dart_jsonwebtoken 2.17.0 (3.4.1 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  gotrue 2.25.0 (2.26.0 available)
+  http_parser 4.0.2 (4.1.2 available)
+  js 0.7.1 (0.7.2 available)
+  json_annotation 4.9.0 (4.12.0 available)
+  lints 4.0.0 (6.1.0 available)
+  matcher 0.12.19 (0.12.20 available)
+  meta 1.18.0 (1.19.0 available)
+  mobile_scanner 5.2.3 (7.2.0 available)
+  package_config 2.2.0 (3.0.0 available)
+  passkeys_platform_interface 2.7.0 (2.8.0 available)
+  path_provider_foundation 2.5.1 (2.6.0 available)
+  path_provider_linux 2.2.1 (2.2.2 available)
+  path_provider_platform_interface 2.1.2 (2.1.3 available)
+  pointycastle 3.9.1 (4.0.0 available)
+  qr 3.0.2 (4.0.0 available)
+  realtime_client 2.10.0 (2.11.0 available)
+  shared_preferences 2.5.3 (2.5.5 available)
+  shared_preferences_android 2.4.7 (2.4.27 available)
+  shared_preferences_foundation 2.5.4 (2.5.6 available)
+  shared_preferences_platform_interface 2.4.1 (2.4.2 available)
+  source_span 1.10.0 (1.10.2 available)
+  string_scanner 1.2.0 (1.4.1 available)
+  supabase 2.13.4 (2.14.0 available)
+  supabase_flutter 2.15.4 (2.16.0 available)
+  term_glyph 1.2.1 (1.2.2 available)
+  test_api 0.7.11 (0.7.13 available)
+  url_launcher 6.3.1 (6.3.2 available)
+  url_launcher_android 6.3.14 (6.3.32 available)
+  url_launcher_ios 6.3.3 (6.4.1 available)
+  url_launcher_macos 3.2.2 (3.2.5 available)
+  vector_math 2.2.0 (2.4.0 available)
+  vm_service 14.2.4 (15.2.0 available)
+Got dependencies!
+39 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading C:/_Yeni_Projeler/tesis_app_worktree/test/widget_test.dart
+00:00 +0: Premium geliş bildirimi ekranın üstünden kayarak gelir ve kapatılabilir
+00:01 +1: Premium geliş bildirimi yukarı kaydırılarak kapatılabilir
+00:01 +2: Reaktif rota korumaları DashboardScreen rol yokken rol seçimine yönlendirir
+00:01 +3: Reaktif rota korumaları ValeAnaSayfa rol yokken rol seçimine yönlendirir
+00:02 +4: Reaktif rota korumaları ValeGecmisScreen rol yokken rol seçimine yönlendirir
+00:02 +5: Reaktif rota korumaları MisafirDavetiScreen rol yokken rol seçimine yönlendirir
+00:02 +6: Reaktif rota korumaları MisafirGirisEkrani rol yokken rol seçimine yönlendirir
+00:02 +7: Reaktif rota korumaları rol oturum sırasında temizlenince koruma reaktif çalışır
+00:02 +8: Rol giriş ve çıkış akışı üye giriş modu seçilince rol kaydedilir
+00:03 +9: Rol giriş ve çıkış akışı Personelim departman seçim ekranını açar
+00:03 +10: Rol giriş ve çıkış akışı Vale seçimi personel rolüyle giriş ekranını açar
+00:03 +11: Rol giriş ve çıkış akışı Danışma seçimi danışma rolüyle giriş ekranını açar
+00:03 +12: Rol giriş ve çıkış akışı aktif oturumda departman seçimi doğrudan ana ekranı açar
+00:04 +13: Rol giriş ve çıkış akışı misafir çıkışı rolü sıfırlar
+00:04 +14: Rol giriş ve çıkış akışı kimlik doğrulama çıkışı rolü sıfırlayabilir
+00:04 +15: Misafir daveti doğrulama yalnızca bekliyor durumunu kabul eder
+00:04 +16: Misafir daveti doğrulama Türkiye yerel gününde bugün ve geleceği kabul eder
+00:04 +17: Misafir daveti doğrulama Türkiye yerel gününden eski daveti reddeder
+00:04 +18: Misafir daveti doğrulama bulunamayan veya tarihi bozuk daveti reddeder
+00:04 +19: Misafir daveti ekran yardımcıları Türkçe I/İ/ı/i dönüşümleriyle tüm alanlarda arar
+00:04 +20: Misafir daveti ekran yardımcıları yapılandırılmış çok satırlı notu regex ile ayrıştırır
+00:04 +21: Misafir daveti ekran yardımcıları eski notu korur ve paylaşımda Tüm gün kullanır
+00:04 +22: Misafir daveti ekran yardımcıları saatli paylaşım metni zorunlu formatı kullanır
+00:04 +23: Misafir daveti ekran yardımcıları eşit ve gecelik saat aralıklarını reddeder
+00:04 +24: All tests passed!
+```
+
+Sapma: Kod tabanında ayrı bir Danışma ana ekranı bulunmadığından `UserRole.danisma`, mevcut ortak personel operasyon ekranı `ValeAnaSayfa`ya yönlendirildi. Veritabanı şeması ve Supabase konfigürasyonu değiştirilmedi. Önceden bulunan `temp_rf/` içeriğine dokunulmadı.
