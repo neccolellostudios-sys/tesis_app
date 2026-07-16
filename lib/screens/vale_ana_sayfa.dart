@@ -19,7 +19,7 @@ class ValeAnaSayfa extends StatefulWidget {
 class _ValeAnaSayfaState extends State<ValeAnaSayfa>
     with RoleGuardMixin<ValeAnaSayfa> {
   @override
-  Set<UserRole> get allowedRoles => const {UserRole.personel};
+  Set<UserRole> get allowedRoles => const {UserRole.personel, UserRole.danisma};
 
   final SupabaseService _supabaseService = SupabaseService();
   final TextEditingController _plakaController = TextEditingController();

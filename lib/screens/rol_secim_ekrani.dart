@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/user_session.dart';
 import 'giris_ekrani.dart';
+import 'departman_secim_ekrani.dart';
 import 'guest_invitation_dialog.dart';
 import 'misafir_giris_ekrani.dart';
 import 'dashboard_screen.dart';
@@ -109,9 +110,14 @@ class RolSecimEkrani extends StatelessWidget {
                     key: const Key('role-staff'),
                     icon: Icons.local_parking_rounded,
                     title: 'Personelim',
-                    subtitle: 'Vale operasyon ve geçmiş kayıtları',
+                    subtitle: 'Departmanınıza özel çalışma alanı',
                     color: const Color(0xFF10B981),
-                    onTap: () => _kimlikGirisi(context, UserRole.personel),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DepartmanSecimEkrani(),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _RoleCard(

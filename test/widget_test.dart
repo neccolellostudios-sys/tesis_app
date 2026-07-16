@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tesis_app/main.dart';
 import 'package:tesis_app/models/misafir_daveti.dart';
 import 'package:tesis_app/screens/dashboard_screen.dart';
+import 'package:tesis_app/screens/departman_secim_ekrani.dart';
 import 'package:tesis_app/screens/giris_ekrani.dart';
 import 'package:tesis_app/screens/misafir_daveti_screen.dart';
 import 'package:tesis_app/screens/misafir_giris_ekrani.dart';
@@ -126,16 +127,59 @@ void main() {
       expect(find.byType(GirisEkrani), findsOneWidget);
     });
 
-    testWidgets('danışma görevlisi giriş modu seçilince rol kaydedilir', (tester) async {
+    testWidgets('Personelim departman seçim ekranını açar', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: RolSecimEkrani()));
 
-      final finder = find.byKey(const Key('role-danisma'));
-      await tester.ensureVisible(finder);
-      await tester.tap(finder);
+      expect(find.text('Danışma Görevlisiyim'), findsNothing);
+      await tester.tap(find.byKey(const Key('role-staff')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DepartmanSecimEkrani), findsOneWidget);
+      expect(find.text('Vale'), findsOneWidget);
+      expect(find.text('Danışma Görevlisi'), findsOneWidget);
+    });
+
+    testWidgets('Vale seçimi personel rolüyle giriş ekranını açar',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: RolSecimEkrani()));
+      await tester.tap(find.byKey(const Key('role-staff')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('department-vale')));
+      await tester.pumpAndSettle();
+
+      expect(UserSession.role, UserRole.personel);
+      expect(find.byType(GirisEkrani), findsOneWidget);
+      expect(tester.widget<GirisEkrani>(find.byType(GirisEkrani)).role,
+          UserRole.personel);
+    });
+
+    testWidgets('Danışma seçimi danışma rolüyle giriş ekranını açar',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: RolSecimEkrani()));
+      await tester.tap(find.byKey(const Key('role-staff')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('department-danisma')));
       await tester.pumpAndSettle();
 
       expect(UserSession.role, UserRole.danisma);
       expect(find.byType(GirisEkrani), findsOneWidget);
+      expect(tester.widget<GirisEkrani>(find.byType(GirisEkrani)).role,
+          UserRole.danisma);
+    });
+
+    testWidgets('aktif oturumda departman seçimi doğrudan ana ekranı açar',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: DepartmanSecimEkrani(hasActiveSession: () => true),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('department-danisma')));
+      await tester.pumpAndSettle();
+
+      expect(UserSession.role, UserRole.danisma);
+      expect(UserSession.isAuthenticated, isTrue);
+      expect(find.byType(DanismaAnaSayfa), findsOneWidget);
+      expect(find.byType(GirisEkrani), findsNothing);
     });
 
     testWidgets('misafir çıkışı rolü sıfırlar', (tester) async {

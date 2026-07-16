@@ -158,6 +158,7 @@ class _MyAppState extends State<MyApp> {
       case UserRole.uye:
         return const DashboardScreen();
       case UserRole.personel:
+      case UserRole.danisma:
         return const ValeAnaSayfa();
       case UserRole.danisma:
         return const DanismaAnaSayfa();
