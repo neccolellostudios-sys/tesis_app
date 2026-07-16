@@ -119,15 +119,7 @@ class RolSecimEkrani extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  _RoleCard(
-                    key: const Key('role-danisma'),
-                    icon: Icons.info_outline_rounded,
-                    title: 'Danışma Görevlisiyim',
-                    subtitle: 'Günün misafir listesi ve QR doğrulama',
-                    color: const Color(0xFFF59E0B),
-                    onTap: () => _kimlikGirisi(context, UserRole.danisma),
-                  ),
+
                 ],
               ),
             ),
