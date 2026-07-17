@@ -101,4 +101,4 @@ Dart model: `MisafirDaveti`
 | plaka | text | - |
 | giris_saati | timestamptz | - |
 | cikis_saati | timestamptz | - |
-| kayit_tipi | text | 'uye'/'misafir'/'tanimsiz' (Türkçe karakter YOK!) |
+|| kayit_tipi | text | 'uye'/'misafir'/'davetli'/'tanimsiz' (Türkçe karakter YOK!) |
