@@ -39,8 +39,10 @@ dependencies:
   qr_flutter: ^4.1.0
   mobile_scanner: ^5.2.3
   share_plus: ^13.2.0
-  speech_to_text: ^7.4.0
   image_picker: ^1.2.3
+  http: ^1.6.0
+  record: ^7.1.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
