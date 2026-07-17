@@ -169,19 +169,24 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
       );
       return;
     }
-    if (_girisSaati == null || _cikisSaati == null) {
+    
+    final saatlerGirildi = _girisSaati != null && _cikisSaati != null;
+    if ((_girisSaati != null || _cikisSaati != null) && !saatlerGirildi) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Lütfen giriş ve çıkış saatlerini seçin.'),
+        content: Text('Lütfen giriş ve çıkış saatlerinin her ikisini de seçin veya boş bırakın.'),
         backgroundColor: Colors.redAccent,
       ));
       return;
     }
-    if (!MisafirDavetiHelpers.saatAraligiGecerli(_girisSaati!, _cikisSaati!)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Giriş saati çıkış saatinden önce olmalıdır.'),
-        backgroundColor: Colors.redAccent,
-      ));
-      return;
+
+    if (saatlerGirildi) {
+      if (!MisafirDavetiHelpers.saatAraligiGecerli(_girisSaati!, _cikisSaati!)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Giriş saati çıkış saatinden önce olmalıdır.'),
+          backgroundColor: Colors.redAccent,
+        ));
+        return;
+      }
     }
 
     setState(() => _kaydediliyor = true);
@@ -192,11 +197,13 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
         misafirSoyad: _soyadController.text.trim(),
         plaka: _plakaController.text.trim(),
         gelisTarihi: _gelisTarihi!,
-        notlar: MisafirDavetiHelpers.notuYapilandir(
-          _girisSaati!,
-          _cikisSaati!,
-          _notController.text,
-        ),
+        notlar: saatlerGirildi
+            ? MisafirDavetiHelpers.notuYapilandir(
+                _girisSaati!,
+                _cikisSaati!,
+                _notController.text,
+              )
+            : _notController.text.trim(),
       );
 
       if (!mounted) return;
@@ -361,21 +368,26 @@ class _MisafirDavetiScreenState extends State<MisafirDavetiScreen>
               ),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: const {
-                'hepsi': 'Hepsi',
-                'bekliyor': 'Bekliyor',
-                'geldi': 'Geldi',
-                'iptal': 'İptal',
-              }
-                  .entries
-                  .map((entry) => ChoiceChip(
-                        label: Text(entry.value),
-                        selected: _filtre == entry.key,
-                        onSelected: (_) => setState(() => _filtre = entry.key),
-                      ))
-                  .toList(),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: const {
+                  'hepsi': 'Hepsi',
+                  'bekliyor': 'Bekliyor',
+                  'geldi': 'Geldi',
+                  'iptal': 'İptal',
+                }
+                    .entries
+                    .map((entry) => Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: ChoiceChip(
+                            label: Text(entry.value),
+                            selected: _filtre == entry.key,
+                            onSelected: (_) => setState(() => _filtre = entry.key),
+                          ),
+                        ))
+                    .toList(),
+              ),
             ),
             const SizedBox(height: 12),
             if (_isLoading)
