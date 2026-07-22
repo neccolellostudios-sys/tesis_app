@@ -1,10 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
-import 'package:speech_to_text/speech_to_text.dart';
 import '../services/supabase_service.dart';
 import '../services/role_guard.dart';
 import '../services/user_session.dart';
@@ -32,184 +28,6 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
   bool _isLoading = false;
   PlakaSorguSonucu? _sorguSonucu;
   bool _girisKaydediliyor = false;
-
-  final SpeechToText _speech = SpeechToText();
-  final ImagePicker _imagePicker = ImagePicker();
-  bool _isListening = false;
-  bool _webhookLoading = false;
-  static final Uri _webhookUri = Uri.parse('https://3li7zew7.rpcld.com/webhook/vale-sorgu');
-
-  String _normalizePlate(String text) {
-    return text.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '').toUpperCase();
-  }
-
-  Future<void> _webhookGonder(Map<String, String> body, String islemAdi) async {
-    if (_webhookLoading) return;
-    setState(() => _webhookLoading = true);
-    try {
-      final response = await http.post(
-        _webhookUri,
-        headers: const {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
-      if (!mounted) return;
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw Exception('Sunucu ${response.statusCode} koduyla yanıt verdi.');
-      }
-      final result = utf8.decode(response.bodyBytes).trim();
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('$islemAdi başarılı'),
-          content: SelectableText(result.isEmpty ? 'İşlem başarıyla tamamlandı.' : result),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Tamam'),
-            ),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('$islemAdi sırasında hata oluştu: $e'),
-        backgroundColor: Colors.redAccent,
-      ));
-    } finally {
-      if (mounted) setState(() => _webhookLoading = false);
-    }
-  }
-
-  Future<void> _sesliPlakaSorgula() async {
-    if (_isListening) {
-      await _speech.stop();
-      setState(() => _isListening = false);
-      return;
-    }
-    final available = await _speech.initialize(
-      onError: (error) {
-        if (!mounted) return;
-        setState(() => _isListening = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Ses tanıma hatası: ${error.errorMsg}'),
-          backgroundColor: Colors.redAccent,
-        ));
-      },
-    );
-    if (!available) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Ses tanıma bu cihazda kullanılamıyor.'),
-        backgroundColor: Colors.redAccent,
-      ));
-      return;
-    }
-    setState(() => _isListening = true);
-    await _speech.listen(
-      // ignore: deprecated_member_use
-      localeId: 'tr_TR',
-      onResult: (result) async {
-        final plate = _normalizePlate(result.recognizedWords);
-        if (mounted) _plakaController.text = plate;
-        if (result.finalResult && plate.isNotEmpty) {
-          await _speech.stop();
-          if (mounted) setState(() => _isListening = false);
-          await _webhookGonder({'tip': 'sorgu', 'plaka': plate}, 'Plaka sorgusu');
-        }
-      },
-    );
-  }
-
-  Future<void> _ihlalBildir() async {
-    try {
-      final photo = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 75,
-      );
-      if (photo == null || !mounted) return;
-      final controller = TextEditingController(text: _plakaController.text);
-      var dialogListening = false;
-      final plate = await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            title: const Text('İhlal Bildir'),
-            content: TextField(
-              controller: controller,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                labelText: 'Plaka',
-                hintText: 'Örn: 34 ABC 123',
-                suffixIcon: IconButton(
-                  tooltip: dialogListening ? 'Dinlemeyi durdur' : 'Sesle plaka gir',
-                  icon: Icon(dialogListening ? Icons.mic : Icons.mic_none,
-                      color: dialogListening ? Colors.red : null),
-                  onPressed: () async {
-                    if (dialogListening) {
-                      await _speech.stop();
-                      setDialogState(() => dialogListening = false);
-                      return;
-                    }
-                    final available = await _speech.initialize();
-                    if (!available) return;
-                    setDialogState(() => dialogListening = true);
-                    await _speech.listen(
-                      // ignore: deprecated_member_use
-                      localeId: 'tr_TR',
-                      onResult: (result) {
-                        controller.text = _normalizePlate(result.recognizedWords);
-                        if (result.finalResult) {
-                          _speech.stop();
-                          setDialogState(() => dialogListening = false);
-                        }
-                      },
-                    );
-                  },
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('İptal'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final normalized = _normalizePlate(controller.text);
-                  if (normalized.isEmpty) {
-                    ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
-                      content: Text('Lütfen ihlal için bir plaka girin.'),
-                      backgroundColor: Colors.redAccent,
-                    ));
-                    return;
-                  }
-                  Navigator.pop(dialogContext, normalized);
-                },
-                child: const Text('Gönder'),
-              ),
-            ],
-          ),
-        ),
-      );
-      await _speech.stop();
-      controller.dispose();
-      if (plate == null || !mounted) return;
-      final imageBase64 = base64Encode(await photo.readAsBytes());
-      if (!mounted) return;
-      await _webhookGonder(
-        {'tip': 'ihlal', 'plaka': plate, 'foto': imageBase64},
-        'İhlal bildirimi',
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('İhlal bildirimi hazırlanırken hata oluştu: $e'),
-        backgroundColor: Colors.redAccent,
-      ));
-    }
-  }
 
   // QR tarama yalnızca web ve mobil (Android/iOS) platformlarda destekleniyor
   bool get _qrTaramaDestegi =>
@@ -246,7 +64,6 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
         },
       );
     } catch (e) {
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Doğrulama esnasında hata oluştu: $e'),
@@ -343,7 +160,6 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
 
   @override
   void dispose() {
-    _speech.cancel();
     _plakaController.dispose();
     _notlarController.dispose();
     super.dispose();
@@ -444,14 +260,6 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
                           labelText: 'Plaka Giriniz',
                           hintText: 'Örn: 34-ABC-123 veya 34 ABC 123',
                           prefixIcon: const Icon(Icons.credit_card_outlined),
-                          suffixIcon: IconButton(
-                            tooltip: _isListening ? 'Dinlemeyi durdur' : 'Sesle plaka sorgula',
-                            onPressed: _webhookLoading ? null : _sesliPlakaSorgula,
-                            icon: Icon(
-                              _isListening ? Icons.mic : Icons.mic_none,
-                              color: _isListening ? Colors.red : accentColor,
-                            ),
-                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -504,19 +312,6 @@ class _ValeAnaSayfaState extends State<ValeAnaSayfa>
                                   ),
                                 ],
                               ),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: _webhookLoading ? null : _ihlalBildir,
-                        icon: const Icon(Icons.report_problem_outlined),
-                        label: Text(_webhookLoading ? 'İşlem yapılıyor...' : 'İhlal Bildir'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.redAccent,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                       ),
                       if (_qrTaramaDestegi) ...[
                         const SizedBox(height: 12),
